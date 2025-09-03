@@ -1,0 +1,450 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Shega.et - Addis Ababa Transport</title>
+    <style>
+        /* === CSS STYLING === */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: #f0f2f5;
+            color: #333;
+            line-height: 1.6;
+            padding: 20px;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 2rem;
+            padding: 20px;
+            background: linear-gradient(135deg, #1890ff 0%, #0056b3 100%);
+            color: white;
+            border-radius: 10px;
+        }
+
+        h1 {
+            margin-bottom: 0.5rem;
+        }
+
+        .planner-card {
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            padding: 2rem;
+            margin-bottom: 2rem;
+            max-width: 600px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            margin-bottom: 1.5rem;
+        }
+
+        select, button {
+            padding: 15px;
+            border: 2px solid #e6e9ed;
+            border-radius: 8px;
+            font-size: 1rem;
+        }
+
+        select {
+            width: 100%;
+            background-color: white;
+        }
+
+        button {
+            background-color: #1890ff;
+            color: white;
+            border: none;
+            cursor: pointer;
+            font-weight: bold;
+            transition: background-color 0.3s;
+        }
+
+        button:hover {
+            background-color: #40a9ff;
+        }
+
+        #resultsContainer {
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        .route-card {
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+            padding: 1.5rem;
+            margin-bottom: 1rem;
+        }
+
+        .route-card h3 {
+            color: #1890ff;
+            margin-bottom: 10px;
+        }
+
+        .route-detail {
+            margin-bottom: 8px;
+        }
+
+        .detail-label {
+            font-weight: bold;
+            color: #555;
+        }
+
+        .error-message {
+            background-color: #fff2f0;
+            border: 1px solid #ffccc7;
+            color: #ff4d4f;
+            padding: 12px;
+            border-radius: 6px;
+            margin-bottom: 15px;
+            text-align: center;
+        }
+
+        .success-message {
+            text-align: center;
+            margin-bottom: 15px;
+            color: #52c41a;
+            font-weight: bold;
+        }
+
+        .debug-info {
+            background-color: #f9f9f9;
+            border-left: 4px solid #1890ff;
+            padding: 10px;
+            margin: 10px 0;
+            font-family: monospace;
+            font-size: 0.9rem;
+        }
+    </style>
+</head>
+<body>
+    <!-- === HTML STRUCTURE === -->
+    <header>
+        <h1>🚌 Shega.et</h1>
+        <p>Find your minibus route in Addis Ababa</p>
+    </header>
+
+    <div class="planner-card">
+        <h2>Journey Planner</h2>
+        <div class="input-group">
+            <select id="fromStop">
+                <option value="">Select Starting Point</option>
+                <!-- Options will be added by JavaScript -->
+            </select>
+            
+            <select id="toStop">
+                <option value="">Select Destination</option>
+                <!-- Options will be added by JavaScript -->
+            </select>
+            
+            <button id="planButton">Find My Route</button>
+        </div>
+        
+        <div class="debug-info">
+            <strong>Debug Info:</strong>
+            <div id="debugConsole"></div>
+        </div>
+    </div>
+
+<div id="resultsContainer">
+        <!-- Results will be displayed here -->
+    </div>
+
+    <script>
+        // === DEBUGGING HELPERS ===
+        function debugLog(message) {
+            console.log(message);
+            const debugDiv = document.getElementById('debugConsole');
+            if (debugDiv) {
+                debugDiv.innerHTML += '<div>' + new Date().toLocaleTimeString() + ': ' + message + '</div>';
+            }
+        }
+
+        // === JAVASCRIPT CODE ===
+        debugLog('Script started loading');
+        
+        // This is our database - the 10 routes we defined
+        const shegaData = {
+            stops: [
+                { id: 1, name: "Bole Medhanealem" },
+                { id: 2, name: "Meskel Square" },
+                { id: 3, name: "Mexico Square" },
+                { id: 4, name: "Piazza" },
+                { id: 5, name: "Mercato" },
+                { id: 6, name: "Gotera" },
+                { id: 7, name: "Kality" },
+                { id: 8, name: "Sarbet" },
+                { id: 9, name: "CMC" },
+                { id: 10, name: "Leghar" },
+                { id: 11, name: "Ayat" },
+                { id: 12, name: "Bole Airport" },
+                { id: 13, name: "Summit" },
+                { id: 14, name: "Bole Bulbula" },
+                { id: 15, name: "Gergi" }
+            ],
+
+            routes: [
+                {
+                    id: 49,
+                    name: "Bole - Piazza",
+                    vehicle: "Minibus",
+                    stops: [1, 2, 4],
+                    fare: 15,
+                    time: 45,
+                    frequency: "Every 5-10 mins",
+                    operatingHours: "6:00 AM - 10:00 PM"
+                },
+                {
+                    id: 50,
+                    name: "Bole - Mexico",
+                    vehicle: "Minibus",
+                    stops: [1, 3],
+                    fare: 12,
+                    time: 35,
+                    frequency: "Every 7-12 mins",
+                    operatingHours: "6:00 AM - 9:30 PM"
+                },
+                {
+                    id: 38,
+                    name: "Kality - Mercato",
+                    vehicle: "Bus",
+                    stops: [7, 6, 9, 5],
+                    fare: 8,
+                    time: 60,
+                    frequency: "Every 15-20 mins",
+                    operatingHours: "5:30 AM - 10:30 PM"
+                },
+                {
+                    id: 34,
+                    name: "Gotera - Mercato",
+                    vehicle: "Minibus",
+                    stops: [6, 9, 5],
+                    fare: 10,
+                    time: 30,
+                    frequency: "Every 10 mins",
+                    operatingHours: "6:00 AM - 9:00 PM"
+                },
+                {
+                    id: 77,
+                    name: "Ayat - Piassa",
+                    vehicle: "Minibus",
+                    stops: [11, 1, 2, 4],
+                    fare: 20,
+                    time: 70,
+                    frequency: "Every 10-15 mins",
+                    operatingHours: "6:00 AM - 8:00 PM"
+                },
+                {
+                    id: 100,
+                    name: "Airport - Meskel Square",
+                    vehicle: "Minibus",
+                    stops: [12, 1, 2],
+                    fare: 15,
+                    time: 25,
+                    frequency: "Every 10 mins",
+                    operatingHours: "5:00 AM - 11:00 PM"
+                },
+                {
+                    id: 22,
+                    name: "Summit - Piazza",
+                    vehicle: "Minibus",
+                    stops: [13, 14, 15, 1, 2, 4],
+                    fare: 18,
+                    time: 55,
+                    frequency: "Every 12-15 mins",
+                    operatingHours: "6:00 AM - 9:00 PM"
+
+},
+                {
+                    id: 15,
+                    name: "Sarbet - Mercato",
+                    vehicle: "Minibus",
+                    stops: [8, 10, 5],
+                    fare: 10,
+                    time: 25,
+                    frequency: "Every 8-10 mins",
+                    operatingHours: "6:30 AM - 9:30 PM"
+                },
+                {
+                    id: 60,
+                    name: "CMC - Arat Kilo",
+                    vehicle: "Minibus",
+                    stops: [9, 2, 4],
+                    fare: 10,
+                    time: 20,
+                    frequency: "Every 5-10 mins",
+                    operatingHours: "6:00 AM - 10:00 PM"
+                },
+                {
+                    id: 90,
+                    name: "Leghar - Gotera",
+                    vehicle: "Minibus",
+                    stops: [10, 9, 6],
+                    fare: 8,
+                    time: 15,
+                    frequency: "Every 5-7 mins",
+                    operatingHours: "6:00 AM - 10:00 PM"
+                }
+            ]
+        };
+
+        debugLog('Data loaded: ' + shegaData.stops.length + ' stops, ' + shegaData.routes.length + ' routes');
+
+        // Get elements from the HTML
+        const fromStopSelect = document.getElementById('fromStop');
+        const toStopSelect = document.getElementById('toStop');
+        const planButton = document.getElementById('planButton');
+        const resultsContainer = document.getElementById('resultsContainer');
+
+        debugLog('Elements selected: ' + 
+                 (fromStopSelect ? 'fromStopSelect ✓ ' : 'fromStopSelect ✗ ') +
+                 (toStopSelect ? 'toStopSelect ✓ ' : 'toStopSelect ✗ ') +
+                 (planButton ? 'planButton ✓ ' : 'planButton ✗ ') +
+                 (resultsContainer ? 'resultsContainer ✓' : 'resultsContainer ✗'));
+
+        // FUNCTION 1: Fill the dropdowns with options
+        function populateStopDropdowns() {
+            debugLog('Populating dropdowns');
+            
+            // Clear existing options (except the first one)
+            while (fromStopSelect.options.length > 1) {
+                fromStopSelect.remove(1);
+            }
+            while (toStopSelect.options.length > 1) {
+                toStopSelect.remove(1);
+            }
+            
+            // For each stop in our data, create an <option> and add it to both dropdowns
+            shegaData.stops.forEach(stop => {
+                const fromOption = new Option(stop.name, stop.id);
+                const toOption = new Option(stop.name, stop.id);
+                fromStopSelect.appendChild(fromOption);
+                toStopSelect.appendChild(toOption);
+            });
+            
+            debugLog('Dropdowns populated with ' + shegaData.stops.length + ' stops');
+        }
+
+        // FUNCTION 2: The core algorithm to find matching routes
+        function findMatchingRoutes() {
+            debugLog('Finding matching routes');
+            
+            const fromStopId = Number(fromStopSelect.value);
+            const toStopId = Number(toStopSelect.value);
+
+            debugLog('Selected stops - From: ' + fromStopId + ', To: ' + toStopId);
+
+            // Clear previous results
+            resultsContainer.innerHTML = '';
+
+            // Validate input
+            if (!fromStopId || !toStopId) {
+                debugLog('Validation failed: Missing stop selection');
+                resultsContainer.innerHTML = 
+                    <div class="error-message">
+                        Please select both a starting point and a destination.
+                    </div>
+                ;
+                return;
+            }
+
+            if (fromStopId === toStopId) {
+                debugLog('Validation failed: Same start and end point');
+                resultsContainer.innerHTML = 
+                    <div class="error-message">
+                        Starting point and destination cannot be the same.
+                    </div>
+                ;
+                return;
+            }
+
+// Find routes that have BOTH the fromStopId and toStopId
+            const matchingRoutes = shegaData.routes.filter(route => {
+                const hasFromStop = route.stops.includes(fromStopId);
+                const hasToStop = route.stops.includes(toStopId);
+                return hasFromStop && hasToStop;
+            });
+
+            debugLog('Found ' + matchingRoutes.length + ' matching routes');
+
+            // Display the results
+            displayResults(matchingRoutes, fromStopId, toStopId);
+        }
+
+        // FUNCTION 3: Display the results on the page
+        function displayResults(routes, fromId, toId) {
+            debugLog('Displaying results for ' + routes.length + ' routes');
+            
+            // Find the names of the selected stops
+            const fromStop = shegaData.stops.find(s => s.id === fromId);
+            const toStop = shegaData.stops.find(s => s.id === toId);
+
+            if (routes.length === 0) {
+                resultsContainer.innerHTML = 
+                    <div class="error-message">
+                        No direct routes found from <strong>${fromStop.name}</strong> to <strong>${toStop.name}</strong>.
+                        You might need to take multiple transports.
+                    </div>
+                ;
+                return;
+            }
+
+            // Create HTML for each matching route
+            let resultsHTML = 
+                <div class="success-message">
+                    Found ${routes.length} route(s) from <strong>${fromStop.name}</strong> to <strong>${toStop.name}</strong>
+                </div>
+            ;
+
+            routes.forEach(route => {
+                resultsHTML += 
+                    <div class="route-card">
+                        <h3>Route ${route.id}: ${route.name}</h3>
+                        <div class="route-detail"><span class="detail-label">Vehicle:</span> ${route.vehicle}</div>
+                        <div class="route-detail"><span class="detail-label">Fare:</span> ${route.fare} ETB</div>
+                        <div class="route-detail"><span class="detail-label">Time:</span> ${route.time} minutes</div>
+                        <div class="route-detail"><span class="detail-label">Frequency:</span> ${route.frequency}</div>
+                        <div class="route-detail"><span class="detail-label">Hours:</span> ${route.operatingHours}</div>
+                    </div>
+                ;
+            });
+
+            resultsContainer.innerHTML = resultsHTML;
+            debugLog('Results displayed successfully');
+        }
+
+        // SETUP: When the page loads, run this
+        document.addEventListener('DOMContentLoaded', function() {
+            debugLog('DOM fully loaded');
+            populateStopDropdowns(); // Fill the dropdowns
+
+            // EVENT LISTENER: When the button is clicked, run the algorithm
+            planButton.addEventListener('click', findMatchingRoutes);
+            debugLog('Event listener attached to button');
+        });
+
+        // Also try to run setup in case DOM is already loaded
+        if (document.readyState === 'loading') {
+            debugLog('Document still loading, waiting for DOMContentLoaded');
+        } else {
+            debugLog('Document already ready, running setup directly');
+            populateStopDropdowns();
+            planButton.addEventListener('click', findMatchingRoutes);
+        }
+    </script>
+</body>
+</html>
